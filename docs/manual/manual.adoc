@@ -762,6 +762,42 @@ STIG by DISA. When evaluating a STIG provided by DISA using `oscap`, use the
 `scap-security-guide` content in STIG Viewer and evaluating
 `scap-security-guide` by oscap, use `--results` instead of `--stig-viewer`.
 
+==== STIG rule IDs in NDJSON
+
+The `--stig-viewer-json` option writes the same
+NDJSON as `--results-json` (see
+<<_generating_results_as_ndjson,Generating results as NDJSON>>), but every rule is reported under its STIG
+rule ID, found with the same references as for `--stig-viewer`.
+
+IMPORTANT: The output of `--stig-viewer-json` is meant for ingestion into data
+stores such as Elasticsearch or an S3 bucket. DISA STIG Viewer cannot read it,
+use `--stig-viewer` to produce a file for STIG Viewer.
+
+----
+$ oscap xccdf eval --profile xccdf_org.ssgproject.content_profile_stig --results-json results.ndjson --stig-viewer-json results-stig.ndjson /usr/share/xml/scap/ssg/content/ssg-rhel9-ds.xml
+----
+
+Compared to `--results-json`:
+
+* The `result` record has `"stig_viewer_ids":true`.
+* `idref` of a `rule_result` record is the STIG rule ID and `xccdf_idref` is the
+  ID of the rule in the benchmark.
+* Rules without a STIG rule ID reference are left out.
+* Rules that share one STIG rule ID are reported once. When their results
+  differ, the result is merged in the same way as for `--stig-viewer`.
+* A rule that has several STIG rule IDs is reported once for each of them.
+* The scores in the `result` record are the scores of the whole scan, not only
+  of the rules that are reported.
+
+A `rule_result` record (values are illustrative):
+
+----
+{"type":"rule_result","result_id":"xccdf_org.open-scap_testresult_xccdf_org.ssgproject.content_profile_stig","profile":"xccdf_org.ssgproject.content_profile_stig","benchmark_id":"xccdf_org.ssgproject.content_benchmark_RHEL-9","start_time":"2026-12-15T09:31:09-05:00","targets":["host.example.com"],"idref":"SV-86473r2_rule","xccdf_idref":"xccdf_org.ssgproject.content_rule_rpm_verify_permissions","result":"pass","severity":"high","weight":1,"time":"2026-12-15T09:31:12-05:00","idents":[],"messages":[]}
+----
+
+The `--results-json` and `--stig-viewer-json` options cannot write to the same
+file.
+
 === Checking for compliance with a particular requirement coverage
 
 A common theme is to check system status based on requirements of a particular policy.
