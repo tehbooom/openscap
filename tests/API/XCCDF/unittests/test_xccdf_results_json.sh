@@ -160,6 +160,65 @@ $OSCAP xccdf eval --profile $profile --results-json $json $xccdf > /dev/null
 check_ndjson $json
 rm -f $json
 
+# --- /dev/stdout: NDJSON goes to stdout next to oscap's progress text
+$OSCAP xccdf eval --profile $profile --results-json /dev/stdout $xccdf 2> /dev/null | grep '^{"type"' > $json
+check_ndjson $json
+check_json $json 'assert len(rrs) == 4 and len(lines) == 5'
+rm -f $json
+
+# --- symlinked output path: the target receives the NDJSON
+echo "old" > $tmpdir/target.json
+ln -s $tmpdir/target.json $tmpdir/link.json
+$OSCAP xccdf eval --profile $profile --results-json $tmpdir/link.json $xccdf > /dev/null
+[ -L $tmpdir/link.json ]
+check_ndjson $tmpdir/target.json
+check_json $tmpdir/target.json 'assert len(rrs) == 4'
+rm -f $tmpdir/target.json $tmpdir/link.json
+
+# --- collisions with other outputs are rejected before anything is written
+expect_collision() {
+	local opt=$1 first=$2 second=$3
+	shift 3
+	local rc=0
+	$OSCAP xccdf eval --profile $profile "$@" $xccdf > /dev/null 2> $stderr || rc=$?
+	[ $rc -eq 1 ]
+	grep -q -- "$opt and --results-json must not write to the same file" $stderr
+}
+shared=$tmpdir/shared.out
+for opt in --results --results-arf --report; do
+	rm -f $shared
+	expect_collision $opt x x $opt $shared --results-json $shared
+	[ ! -e $shared ]
+	# same with the flags given in the opposite order
+	expect_collision $opt x x --results-json $shared $opt $shared
+	[ ! -e $shared ]
+done
+# --stig-viewer too
+rm -f $shared
+expect_collision --stig-viewer x x --stig-viewer $shared --results-json $shared
+[ ! -e $shared ]
+
+# an existing shared file is left untouched
+echo "precious" > $shared
+expect_collision --results x x --results $shared --results-json $shared
+[ "$(cat $shared)" = "precious" ]
+
+# hard link to the same file
+ln $shared $tmpdir/hard.out
+expect_collision --results x x --results $shared --results-json $tmpdir/hard.out
+[ "$(cat $shared)" = "precious" ]
+rm -f $shared $tmpdir/hard.out
+
+# --- non-regular files such as /dev/null may be shared
+$OSCAP xccdf eval --profile $profile --results /dev/null --results-json /dev/null $xccdf > /dev/null 2> $stderr
+! grep -q "must not write to the same file" $stderr
+
+# --- pairs of the old flags are not rejected by this check
+rc=0
+$OSCAP xccdf eval --skip-valid --profile $profile --results $tmpdir/x.out --report $tmpdir/x.out $xccdf > /dev/null 2> $stderr || rc=$?
+! grep -q "must not write to the same file" $stderr
+rm -f $tmpdir/x.out
+
 # --- unwritable output path: non-zero exit and an error message
 rc=0
 $OSCAP xccdf eval --profile $profile --results-json $tmpdir/no/such/dir/out.json $xccdf > /dev/null 2> $stderr || rc=$?

@@ -30,13 +30,10 @@
 #endif
 
 #include <errno.h>
-#include <fcntl.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#ifndef _WIN32
-#include <unistd.h>
-#endif
+#include <sys/stat.h>
 
 #include "common/list.h"
 #include "common/_error.h"
@@ -340,21 +337,21 @@ static void _write_rule_result(FILE *f, struct xccdf_result *result, struct xccd
 
 static FILE *_open_output(const char *filepath)
 {
-	FILE *f = NULL;
-#if defined(O_NOFOLLOW) && !defined(_WIN32)
-	/* refuse to write through symlinks (stricter than the XML result exports) */
-	int fd = open(filepath, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0666);
-	if (fd >= 0) {
-		f = fdopen(fd, "w");
-		if (f == NULL)
-			close(fd);
-	}
-#else
-	f = fopen(filepath, "w");
-#endif
+	FILE *f = fopen(filepath, "w");
 	if (f == NULL)
 		oscap_seterr(OSCAP_EFAMILY_GLIBC, "Could not open '%s' for writing: %s", filepath, strerror(errno));
 	return f;
+}
+
+/* A partial output is removed on failure, but never a device or pipe such as /dev/stdout */
+static bool _is_regular_file(FILE *f)
+{
+#ifdef S_ISREG
+	struct stat st;
+	return fstat(fileno(f), &st) == 0 && S_ISREG(st.st_mode);
+#else
+	return true;
+#endif
 }
 
 int xccdf_result_export_json(struct xccdf_result *result, const char *filepath)
@@ -362,6 +359,7 @@ int xccdf_result_export_json(struct xccdf_result *result, const char *filepath)
 	FILE *f = _open_output(filepath);
 	if (f == NULL)
 		return -1;
+	bool regular = _is_regular_file(f);
 
 	_write_result_record(f, result);
 
@@ -375,7 +373,8 @@ int xccdf_result_export_json(struct xccdf_result *result, const char *filepath)
 		failed = true;
 	if (failed) {
 		oscap_seterr(OSCAP_EFAMILY_GLIBC, "Could not write '%s': %s", filepath, strerror(errno));
-		remove(filepath);
+		if (regular)
+			remove(filepath);
 		return -1;
 	}
 	return 0;

@@ -704,7 +704,9 @@ Notes about the format:
   because a name such as `urn:xccdf:fact:ethernet:MAC` can occur several times.
 * Strings that are `null` in the results are `null` in the output. Invalid
   UTF-8 is replaced by U+FFFD, and numbers that are not finite are `null`.
-* The output file is not written through a symbolic link.
+* `--results-json` cannot write to the same file as `--results`, `--results-arf`,
+  `--report` or `--stig-viewer`. Writing to `/dev/stdout` is possible, but
+  `oscap` itself prints to the standard output as well.
 
 The `--results-json` option can be combined with `--results`, `--results-arf`
 and `--report`. The result records contain the rule results only, to get rule

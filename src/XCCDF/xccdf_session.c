@@ -1482,6 +1482,48 @@ static inline int _xccdf_gen_report(struct oscap_source *infile, const char *id,
 	return _app_xslt(infile, "xccdf-report.xsl", outfile, params);
 }
 
+/* Paths that are not regular files, e.g. /dev/null or /dev/stdout, may be shared */
+static bool _same_output_file(const char *a, const char *b)
+{
+	struct stat sa, sb;
+	bool a_ok = stat(a, &sa) == 0, b_ok = stat(b, &sb) == 0;
+	if (strcmp(a, b) == 0)
+		return !(a_ok && !S_ISREG(sa.st_mode));
+#ifndef _WIN32
+	return a_ok && b_ok && S_ISREG(sa.st_mode) && S_ISREG(sb.st_mode) &&
+		sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino;
+#else
+	return false;
+#endif
+}
+
+/* Two exports writing to one file would silently overwrite each other */
+static int _check_export_paths_differ(const struct xccdf_session *session)
+{
+	const struct {
+		const char *option;
+		const char *path;
+	} outputs[] = {
+		{ "--results", session->export.xccdf_file },
+		{ "--results-arf", session->export.arf_file },
+		{ "--report", session->export.report_file },
+		{ "--stig-viewer", session->export.xccdf_stig_viewer_file },
+		{ "--results-json", session->export.results_json_file },
+	};
+	const size_t count = sizeof(outputs) / sizeof(outputs[0]);
+	const size_t first_json = 4;	/* only pairs involving a JSON output are checked */
+	for (size_t j = first_json; j < count; j++) {
+		for (size_t i = 0; i < j; i++) {
+			if (outputs[i].path != NULL && outputs[j].path != NULL && _same_output_file(outputs[i].path, outputs[j].path)) {
+				oscap_seterr(OSCAP_EFAMILY_OSCAP, "%s and %s must not write to the same file: %s",
+						outputs[i].option, outputs[j].option, outputs[i].path);
+				return 1;
+			}
+		}
+	}
+	return 0;
+}
+
 static int _build_xccdf_result_source(struct xccdf_session *session)
 {
 	if (session->xccdf.result_source != NULL) {
@@ -1497,6 +1539,9 @@ static int _build_xccdf_result_source(struct xccdf_session *session)
 			oscap_seterr(OSCAP_EFAMILY_OSCAP, "No XCCDF results to export.");
 			return 1;
 		}
+
+		if (_check_export_paths_differ(session))
+			return 1;
 
 		if (session->export.xccdf_file != NULL) {
 			struct xccdf_benchmark *cloned_benchmark = xccdf_benchmark_clone(benchmark);
