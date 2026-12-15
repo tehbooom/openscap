@@ -1146,6 +1146,120 @@ struct oscap_source *xccdf_result_stig_viewer_export_source(struct xccdf_result 
 	return oscap_source_new_from_xmlDoc(doc, filepath);
 }
 
+static void _xccdf_rule_result_to_dom_idref(struct xccdf_rule_result *result, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info* version_info, struct xccdf_benchmark *benchmark, const char *idref);
+
+static bool _is_stig_viewer_reference(const struct oscap_reference *ref)
+{
+	const char *href = oscap_reference_get_href(ref);
+	return href && (strcmp(href, DISA_STIG_VIEWER_HREF[0]) == 0 ||
+			strcmp(href, DISA_STIG_VIEWER_HREF[1]) == 0 ||
+			strcmp(href, DISA_STIG_VIEWER_HREF[2]) == 0);
+}
+
+void xccdf_result_foreach_stig_rule_result(struct xccdf_result *result, struct xccdf_benchmark *benchmark,
+		xccdf_stig_rule_result_cb callback, void *user_data)
+{
+	struct oscap_htable *nodes_by_rule_id = oscap_htable_new();
+	struct xccdf_rule_result_iterator *rule_results = xccdf_result_get_rule_results(result);
+
+	/* First pass: merge results of rules that share one STIG rule id */
+	while (xccdf_rule_result_iterator_has_more(rule_results)) {
+		struct xccdf_rule_result *rule_result = xccdf_rule_result_iterator_next(rule_results);
+
+		const char *idref = xccdf_rule_result_get_idref(rule_result);
+		if (!idref || !benchmark)
+			continue;
+
+		xccdf_test_result_type_t test_res = xccdf_rule_result_get_result(rule_result);
+
+		const struct xccdf_item *item = xccdf_benchmark_get_member(benchmark, XCCDF_RULE, idref);
+		if (!item)
+			continue;
+
+		struct oscap_reference_iterator *references = xccdf_item_get_references(item);
+		while (oscap_reference_iterator_has_more(references)) {
+			struct oscap_reference *ref = oscap_reference_iterator_next(references);
+			if (_is_stig_viewer_reference(ref)) {
+				const char *stig_rule_id = oscap_reference_get_title(ref);
+
+				xccdf_test_result_type_t other_res = (xccdf_test_result_type_t)oscap_htable_detach(nodes_by_rule_id, stig_rule_id);
+				xccdf_test_result_type_t wanted_res;
+				if (other_res == 0) {
+					wanted_res = test_res;
+				} else {
+					// if one test passed, and the other didn't, the other one should win
+					if (test_res == XCCDF_RESULT_PASS) {
+						wanted_res = other_res;
+					} else if (other_res == XCCDF_RESULT_PASS) {
+						wanted_res = test_res;
+					// if one had an error, that should win
+					} else if (test_res == XCCDF_RESULT_ERROR || other_res == XCCDF_RESULT_ERROR) {
+						wanted_res = XCCDF_RESULT_ERROR;
+					// next prio: failures
+					} else if (test_res == XCCDF_RESULT_FAIL || other_res == XCCDF_RESULT_FAIL) {
+						wanted_res = XCCDF_RESULT_FAIL;
+					// next prio: unknown
+					} else if (test_res == XCCDF_RESULT_UNKNOWN || other_res == XCCDF_RESULT_UNKNOWN) {
+						wanted_res = XCCDF_RESULT_UNKNOWN;
+					// otherwise, just pick the lower one (more or less arbitrarily)
+					} else {
+						wanted_res = (test_res < other_res) ? test_res : other_res;
+					}
+				}
+				oscap_htable_add(nodes_by_rule_id, stig_rule_id, (void*)wanted_res);
+			}
+		}
+		oscap_reference_iterator_free(references);
+	}
+	xccdf_rule_result_iterator_reset(rule_results);
+
+	/* Second pass: report each STIG rule id once, using the merged result */
+	while (xccdf_rule_result_iterator_has_more(rule_results)) {
+		struct xccdf_rule_result *rule_result = xccdf_rule_result_iterator_next(rule_results);
+
+		const char *idref = xccdf_rule_result_get_idref(rule_result);
+		// Don't output rules with no stig ids
+		if (!idref || !benchmark)
+			continue;
+
+		const struct xccdf_item *item = xccdf_benchmark_get_member(benchmark, XCCDF_RULE, idref);
+		if (!item)
+			continue;
+
+		struct oscap_reference_iterator *references = xccdf_item_get_references(item);
+		while (oscap_reference_iterator_has_more(references)) {
+			struct oscap_reference *ref = oscap_reference_iterator_next(references);
+			if (_is_stig_viewer_reference(ref)) {
+				const char *stig_rule_id = oscap_reference_get_title(ref);
+
+				xccdf_test_result_type_t expected_res = (xccdf_test_result_type_t)oscap_htable_get(nodes_by_rule_id, stig_rule_id);
+				xccdf_test_result_type_t test_res = xccdf_rule_result_get_result(rule_result);
+				if (expected_res == test_res) {
+					oscap_htable_detach(nodes_by_rule_id, stig_rule_id);
+					callback(rule_result, stig_rule_id, user_data);
+				}
+			}
+		}
+		oscap_reference_iterator_free(references);
+	}
+
+	xccdf_rule_result_iterator_free(rule_results);
+	oscap_htable_free0(nodes_by_rule_id);
+}
+
+struct _stig_dom_ctx {
+	xmlDoc *doc;
+	xmlNode *parent;
+	const struct xccdf_version_info *version_info;
+	struct xccdf_benchmark *benchmark;
+};
+
+static void _stig_rule_result_to_dom_cb(struct xccdf_rule_result *rule_result, const char *stig_rule_id, void *user_data)
+{
+	struct _stig_dom_ctx *ctx = user_data;
+	_xccdf_rule_result_to_dom_idref(rule_result, ctx->doc, ctx->parent, ctx->version_info, ctx->benchmark, stig_rule_id);
+}
+
 void xccdf_result_to_dom(struct xccdf_result *result, xmlNode *result_node, xmlDoc *doc, xmlNode *parent, bool use_stig_rule_id)
 {
         xmlNs *ns_xccdf = NULL;
@@ -1319,70 +1433,17 @@ void xccdf_result_to_dom(struct xccdf_result *result, xmlNode *result_node, xmlD
 	}
 	xccdf_setvalue_iterator_free(setvalues);
 
-	struct oscap_htable *nodes_by_rule_id = oscap_htable_new();
-
-	struct xccdf_rule_result_iterator *rule_results = xccdf_result_get_rule_results(result);
 	if (use_stig_rule_id) {
+		xccdf_result_foreach_stig_rule_result(result, associated_benchmark, _stig_rule_result_to_dom_cb,
+			&(struct _stig_dom_ctx){ doc, result_node, version_info, associated_benchmark });
+	} else {
+		struct xccdf_rule_result_iterator *rule_results = xccdf_result_get_rule_results(result);
 		while (xccdf_rule_result_iterator_has_more(rule_results)) {
 			struct xccdf_rule_result *rule_result = xccdf_rule_result_iterator_next(rule_results);
-
-			const char *idref = xccdf_rule_result_get_idref(rule_result);
-			if (!idref)
-				continue;
-
-			xccdf_test_result_type_t test_res = xccdf_rule_result_get_result(rule_result);
-
-			const struct xccdf_item *item = xccdf_benchmark_get_member(associated_benchmark, XCCDF_RULE, idref);
-			if (!item)
-				continue;
-
-			struct oscap_reference_iterator *references = xccdf_item_get_references(item);
-			while (oscap_reference_iterator_has_more(references)) {
-				struct oscap_reference *ref = oscap_reference_iterator_next(references);
-				const char *href = oscap_reference_get_href(ref);
-				if (href && (strcmp(href, DISA_STIG_VIEWER_HREF[0]) == 0 ||
-							strcmp(href, DISA_STIG_VIEWER_HREF[1]) == 0 ||
-							strcmp(href, DISA_STIG_VIEWER_HREF[2]) == 0)) {
-					const char *stig_rule_id = oscap_reference_get_title(ref);
-
-					xccdf_test_result_type_t other_res = (xccdf_test_result_type_t)oscap_htable_detach(nodes_by_rule_id, stig_rule_id);
-					xccdf_test_result_type_t wanted_res;
-					if (other_res == 0) {
-						wanted_res = test_res;
-					} else {
-						// if one test passed, and the other didn't, the other one should win
-						if (test_res == XCCDF_RESULT_PASS) {
-							wanted_res = other_res;
-						} else if (other_res == XCCDF_RESULT_PASS) {
-							wanted_res = test_res;
-						// if one had an error, that should win
-						} else if (test_res == XCCDF_RESULT_ERROR || other_res == XCCDF_RESULT_ERROR) {
-							wanted_res = XCCDF_RESULT_ERROR;
-						// next prio: failures
-						} else if (test_res == XCCDF_RESULT_FAIL || other_res == XCCDF_RESULT_FAIL) {
-							wanted_res = XCCDF_RESULT_FAIL;
-						// next prio: unknown
-						} else if (test_res == XCCDF_RESULT_UNKNOWN || other_res == XCCDF_RESULT_UNKNOWN) {
-							wanted_res = XCCDF_RESULT_UNKNOWN;
-						// otherwise, just pick the lower one (more or less arbitrarily)
-						} else {
-							wanted_res = (test_res < other_res) ? test_res : other_res;
-						}
-					}
-					oscap_htable_add(nodes_by_rule_id, stig_rule_id, (void*)wanted_res);
-				}
-			}
-			oscap_reference_iterator_free(references);
+			xccdf_rule_result_to_dom(rule_result, doc, result_node, version_info, associated_benchmark, false, NULL);
 		}
-		xccdf_rule_result_iterator_reset(rule_results);
+		xccdf_rule_result_iterator_free(rule_results);
 	}
-	while (xccdf_rule_result_iterator_has_more(rule_results)) {
-		struct xccdf_rule_result *rule_result = xccdf_rule_result_iterator_next(rule_results);
-		xccdf_rule_result_to_dom(rule_result, doc, result_node, version_info, associated_benchmark, use_stig_rule_id, nodes_by_rule_id);
-	}
-	xccdf_rule_result_iterator_free(rule_results);
-
-	oscap_htable_free0(nodes_by_rule_id);
 
 	struct xccdf_score_iterator *scores = xccdf_result_get_scores(result);
 	while (xccdf_score_iterator_has_more(scores)) {
@@ -1539,7 +1600,6 @@ xmlNode *xccdf_target_identifier_to_dom(const struct xccdf_target_identifier *ti
 		return target_idref_node;
 	}
 }
-static void _xccdf_rule_result_to_dom_idref(struct xccdf_rule_result *result, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info* version_info, struct xccdf_benchmark *benchmark, const char *idref);
 void xccdf_rule_result_to_dom(struct xccdf_rule_result *result, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info* version_info, struct xccdf_benchmark *benchmark, bool use_stig_rule_id, struct oscap_htable *nodes_by_rule_id)
 {
 	const char *idref = xccdf_rule_result_get_idref(result);

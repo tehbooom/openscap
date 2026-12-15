@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Benchmark xmlns="http://checklists.nist.gov/xccdf/1.2" id="xccdf_org.example_benchmark_stigjson" resolved="true">
+  <status>incomplete</status>
+  <version>1.0</version>
+  <Profile id="xccdf_org.example_profile_stigjson">
+    <title>stig json profile</title>
+    <select idref="xccdf_org.example_rule_single" selected="true"/>
+    <select idref="xccdf_org.example_rule_shared_a" selected="true"/>
+    <select idref="xccdf_org.example_rule_shared_b" selected="false"/>
+    <select idref="xccdf_org.example_rule_nostig" selected="true"/>
+    <select idref="xccdf_org.example_rule_two" selected="true"/>
+    <select idref="xccdf_org.example_rule_href3" selected="true"/>
+    <select idref="xccdf_org.example_rule_href1" selected="true"/>
+    <select idref="xccdf_org.example_rule_otherref" selected="true"/>
+  </Profile>
+  <Rule id="xccdf_org.example_rule_single" selected="false" severity="high">
+    <title>Single STIG id</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-1001</reference>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_shared_a" selected="false" severity="medium">
+    <title>Shared STIG id A (selected, notchecked)</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-2000</reference>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_shared_b" selected="false" severity="medium">
+    <title>Shared STIG id B (not selected)</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-2000</reference>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_nostig" selected="false" severity="low">
+    <title>No STIG reference</title>
+    <reference href="http://example.com/other">V-9999</reference>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_two" selected="false" severity="low">
+    <title>Two STIG references</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-3001</reference>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-3002</reference>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_href3" selected="false" severity="low">
+    <title>Third href form</title>
+    <reference href="https://www.cyber.mil/stigs/srg-stig-tools/">V-4001</reference>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_href1" selected="false" severity="low">
+    <title>First (legacy) href form</title>
+    <reference href="http://iase.disa.mil/stigs/Pages/stig-viewing-guidance.aspx">V-5001</reference>
+    <check system="http://example.com/unsupported-check-system">
+      <check-content-ref href="nothing.xml" name="nothing"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_otherref" selected="false" severity="info">
+    <title>Mixed refs, only one is STIG</title>
+    <reference href="http://example.com/other">V-9998</reference>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-6001</reference>
+  </Rule>
+</Benchmark>

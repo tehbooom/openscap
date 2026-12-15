@@ -159,6 +159,11 @@ Writes results to a given FILE in Asset Reporting Format. It is recommended to u
 Writes XCCDF results into FILE as NDJSON (one JSON object per line). The first line is the result record, each following line is one rule result.
 .RE
 .TP
+\fB\-\-stig-viewer-json FILE\fR
+.RS
+Like \fB\-\-results-json\fR, but rules are reported under their DISA STIG rule ids (the original XCCDF rule id is kept as \fIxccdf_idref\fR) and rules without a STIG id are omitted. This output is intended for ingestion into data stores such as Elasticsearch or S3. It is \fBnot\fR readable by DISA STIG Viewer; use \fB\-\-stig-viewer\fR for that.
+.RE
+.TP
 \fB\-\-stig-viewer FILE\fR
 .RS
 Writes XCCDF results into FILE. The rule result IDs in FILE are modified according to STIG references in evaluated content. The FILE can be simply imported into DISA STIG Viewer. See \fIhttps://public.cyber.mil/stigs/srg-stig-tools/\fR for information about DISA STIG Viewer.
@@ -289,6 +294,11 @@ Writes results to a given FILE in Asset Reporting Format. It is recommended to u
 \fB\-\-results-json FILE\fR
 .RS
 Writes XCCDF results into FILE as NDJSON (one JSON object per line). The first line is the result record, each following line is one rule result.
+.RE
+.TP
+\fB\-\-stig-viewer-json FILE\fR
+.RS
+Like \fB\-\-results-json\fR, but rules are reported under their DISA STIG rule ids (the original XCCDF rule id is kept as \fIxccdf_idref\fR) and rules without a STIG id are omitted. This output is intended for ingestion into data stores such as Elasticsearch or S3. It is \fBnot\fR readable by DISA STIG Viewer; use \fB\-\-stig-viewer\fR for that.
 .RE
 .TP
 \fB\-\-stig-viewer FILE\fR

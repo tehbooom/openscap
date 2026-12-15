@@ -44,6 +44,7 @@
 #include "common/util.h"
 #include "common/_error.h"
 #include "public/xccdf_benchmark.h"
+#include "XCCDF/xccdf_impl.h"
 
 #define JSON_FORMAT_VERSION 1
 
@@ -165,6 +166,11 @@ static void _obj_number(struct json_scope *o, const char *name, double value)
 	_json_number(_obj_member(o, name), value);
 }
 
+static void _obj_bool(struct json_scope *o, const char *name, bool value)
+{
+	fputs(value ? "true" : "false", _obj_member(o, name));
+}
+
 static void _obj_int(struct json_scope *o, const char *name, int value)
 {
 	fprintf(_obj_member(o, name), "%d", value);
@@ -256,7 +262,7 @@ static void _write_scores(struct json_scope *o, const struct xccdf_result *resul
 	_arr_end(&arr);
 }
 
-static void _write_result_record(FILE *f, struct xccdf_result *result)
+static void _write_result_record(FILE *f, struct xccdf_result *result, bool stig_viewer)
 {
 	struct xccdf_benchmark *benchmark = xccdf_result_get_benchmark(result);
 	struct json_scope o;
@@ -265,6 +271,8 @@ static void _write_result_record(FILE *f, struct xccdf_result *result)
 	_obj_string(&o, "type", "result");
 	_obj_int(&o, "format_version", JSON_FORMAT_VERSION);
 	_obj_string(&o, "id", xccdf_result_get_id(result));
+	if (stig_viewer)
+		_obj_bool(&o, "stig_viewer_ids", true);
 	_obj_string(&o, "benchmark_id", benchmark ? xccdf_benchmark_get_id(benchmark) : NULL);
 	_obj_string(&o, "benchmark_href", xccdf_result_get_benchmark_uri(result));
 	_obj_string(&o, "profile", xccdf_result_get_profile(result));
@@ -317,8 +325,9 @@ static void _write_messages(struct json_scope *o, const struct xccdf_rule_result
  * The scan-level fields identifying where a rule result comes from are repeated
  * on every record, so a record can be ingested on its own, even when the output
  * of many scans ends up in one index.
+ * stig_rule_id is NULL unless the rule is reported under its DISA STIG rule id.
  */
-static void _write_rule_result(FILE *f, struct xccdf_result *result, struct xccdf_rule_result *rr)
+static void _write_rule_result(FILE *f, struct xccdf_result *result, struct xccdf_rule_result *rr, const char *stig_rule_id)
 {
 	struct xccdf_benchmark *benchmark = xccdf_result_get_benchmark(result);
 	struct json_scope o;
@@ -330,7 +339,12 @@ static void _write_rule_result(FILE *f, struct xccdf_result *result, struct xccd
 	_obj_string(&o, "benchmark_id", benchmark ? xccdf_benchmark_get_id(benchmark) : NULL);
 	_obj_string(&o, "start_time", xccdf_result_get_start_time(result));
 	_obj_string_list(&o, "targets", xccdf_result_get_targets(result));
-	_obj_string(&o, "idref", xccdf_rule_result_get_idref(rr));
+	if (stig_rule_id != NULL) {
+		_obj_string(&o, "idref", stig_rule_id);
+		_obj_string(&o, "xccdf_idref", xccdf_rule_result_get_idref(rr));
+	} else {
+		_obj_string(&o, "idref", xccdf_rule_result_get_idref(rr));
+	}
 	_obj_string(&o, "result", xccdf_test_result_type_get_text(xccdf_rule_result_get_result(rr)));
 	_obj_string(&o, "severity", _level_text(xccdf_rule_result_get_severity(rr)));
 	_obj_number(&o, "weight", xccdf_rule_result_get_weight(rr));
@@ -369,19 +383,40 @@ static bool _is_regular_file(FILE *f)
 #endif
 }
 
-int xccdf_result_export_json(struct xccdf_result *result, const char *filepath)
+struct stig_ctx {
+	FILE *f;
+	struct xccdf_result *result;
+};
+
+static void _stig_rule_result_cb(struct xccdf_rule_result *rr, const char *stig_rule_id, void *user_data)
 {
+	struct stig_ctx *ctx = user_data;
+	_write_rule_result(ctx->f, ctx->result, rr, stig_rule_id);
+}
+
+static int _export_json(struct xccdf_result *result, const char *filepath, bool stig_viewer)
+{
+	if (stig_viewer && xccdf_result_get_benchmark(result) == NULL) {
+		oscap_seterr(OSCAP_EFAMILY_XCCDF, "Cannot export STIG rule ids: the TestResult is not attached to a benchmark.");
+		return -1;
+	}
+
 	FILE *f = _open_output(filepath);
 	if (f == NULL)
 		return -1;
 	bool regular = _is_regular_file(f);
 
-	_write_result_record(f, result);
+	_write_result_record(f, result, stig_viewer);
 
-	struct xccdf_rule_result_iterator *rrs = xccdf_result_get_rule_results(result);
-	while (xccdf_rule_result_iterator_has_more(rrs))
-		_write_rule_result(f, result, xccdf_rule_result_iterator_next(rrs));
-	xccdf_rule_result_iterator_free(rrs);
+	if (stig_viewer) {
+		struct stig_ctx ctx = { f, result };
+		xccdf_result_foreach_stig_rule_result(result, xccdf_result_get_benchmark(result), _stig_rule_result_cb, &ctx);
+	} else {
+		struct xccdf_rule_result_iterator *rrs = xccdf_result_get_rule_results(result);
+		while (xccdf_rule_result_iterator_has_more(rrs))
+			_write_rule_result(f, result, xccdf_rule_result_iterator_next(rrs), NULL);
+		xccdf_rule_result_iterator_free(rrs);
+	}
 
 	bool failed = ferror(f) != 0;
 	if (f == stdout) {
@@ -397,4 +432,14 @@ int xccdf_result_export_json(struct xccdf_result *result, const char *filepath)
 		return -1;
 	}
 	return 0;
+}
+
+int xccdf_result_export_json(struct xccdf_result *result, const char *filepath)
+{
+	return _export_json(result, filepath, false);
+}
+
+int xccdf_result_export_stig_viewer_json(struct xccdf_result *result, const char *filepath)
+{
+	return _export_json(result, filepath, true);
 }

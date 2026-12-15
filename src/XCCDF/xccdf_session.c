@@ -106,6 +106,7 @@ struct xccdf_session {
 		char *xccdf_file;			///< Path to XCCDF file to export
 		char *xccdf_stig_viewer_file;		///< Path to STIG Viewer XCCDF file to export
 		char *results_json_file;		///< Path to JSON results file to export
+		char *stig_viewer_json_file;		///< Path to JSON file with STIG rule ids to export
 		char *report_file;			///< Path to HTML file to export
 		bool oval_results;			///< Shall be the OVAL results files exported?
 		bool oval_variables;			///< Shall be the OVAL variable files exported?
@@ -336,6 +337,7 @@ void xccdf_session_free(struct xccdf_session *session)
 	free(session->export.xccdf_file);
 	free(session->export.xccdf_stig_viewer_file);
 	free(session->export.results_json_file);
+	free(session->export.stig_viewer_json_file);
 	free(session->export.report_file);
 	free(session->export.arf_file);
 	_xccdf_session_free_oval_result_sources(session);
@@ -574,6 +576,13 @@ bool xccdf_session_set_results_json_export(struct xccdf_session *session, const 
 {
 	free(session->export.results_json_file);
 	session->export.results_json_file = oscap_strdup(results_json_file);
+	return true;
+}
+
+bool xccdf_session_set_stig_viewer_json_export(struct xccdf_session *session, const char *stig_viewer_json_file)
+{
+	free(session->export.stig_viewer_json_file);
+	session->export.stig_viewer_json_file = oscap_strdup(stig_viewer_json_file);
 	return true;
 }
 
@@ -1531,7 +1540,7 @@ static int _build_xccdf_result_source(struct xccdf_session *session)
 	}
 
 	/* Build oscap_source of XCCDF TestResult only when needed */
-	if (session->export.xccdf_file != NULL || session->export.report_file != NULL || session->export.arf_file != NULL || session->export.xccdf_stig_viewer_file != NULL || session->export.results_json_file != NULL) {
+	if (session->export.xccdf_file != NULL || session->export.report_file != NULL || session->export.arf_file != NULL || session->export.xccdf_stig_viewer_file != NULL || session->export.results_json_file != NULL || session->export.stig_viewer_json_file != NULL) {
 		struct xccdf_benchmark *benchmark = xccdf_policy_model_get_benchmark(session->xccdf.policy_model);
 
 		if (session->xccdf.result == NULL) {
@@ -1594,6 +1603,11 @@ static int _build_xccdf_result_source(struct xccdf_session *session)
 		}
 		if (session->export.results_json_file != NULL) {
 			if (xccdf_result_export_json(cloned_result, session->export.results_json_file) != 0) {
+				return -1;
+			}
+		}
+		if (session->export.stig_viewer_json_file != NULL) {
+			if (xccdf_result_export_stig_viewer_json(cloned_result, session->export.stig_viewer_json_file) != 0) {
 				return -1;
 			}
 		}

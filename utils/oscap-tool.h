@@ -117,6 +117,7 @@ struct oscap_action {
         char *f_results;
 	char *f_results_stig;
 	char *f_results_json;
+	char *f_results_stig_json;
 	char *f_results_arf;
         char *f_report;
 	char *f_variables;

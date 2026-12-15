@@ -380,6 +380,16 @@ OSCAP_API bool xccdf_session_set_arf_export(struct xccdf_session *session, const
 OSCAP_API bool xccdf_session_set_results_json_export(struct xccdf_session *session, const char *results_json_file);
 
 /**
+ * Set path of the NDJSON file the XCCDF TestResult will be exported to using DISA STIG rule ids.
+ * Intended for ingestion into data stores (Elasticsearch, S3 ...), not for DISA STIG Viewer.
+ * @memberof xccdf_session
+ * @param session XCCDF Session
+ * @param stig_viewer_json_file Path of the file, NULL to disable the export
+ * @returns true on success
+ */
+OSCAP_API bool xccdf_session_set_stig_viewer_json_export(struct xccdf_session *session, const char *stig_viewer_json_file);
+
+/**
  * Set where to export HTML Report file. NULL value means to not export at all.
  * @memberof xccdf_session
  * @param session XCCDF Session

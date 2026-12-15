@@ -760,6 +760,18 @@ OSCAP_API struct oscap_source *xccdf_result_stig_viewer_export_source(struct xcc
 OSCAP_API int xccdf_result_export_json(struct xccdf_result *result, const char *filepath);
 
 /**
+ * Export TestResult as NDJSON like xccdf_result_export_json(), but reporting rules
+ * under their DISA STIG rule ids, as xccdf_result_stig_viewer_export_source() does.
+ * The output is meant for ingestion into data stores such as Elasticsearch or S3,
+ * NOT for DISA STIG Viewer, which needs the XML export.
+ * @memberof xccdf_result
+ * @param result TestResult to export, must be attached to its benchmark
+ * @param filepath path of the file to write
+ * @returns 0 on success, -1 on error
+ */
+OSCAP_API int xccdf_result_export_stig_viewer_json(struct xccdf_result *result, const char *filepath);
+
+/**
  * Resolve an benchmark.
  * @returns whether the resolving process has been successful
  * @retval true on success

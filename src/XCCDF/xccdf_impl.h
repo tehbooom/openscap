@@ -47,6 +47,17 @@ void xccdf_rule_to_dom(struct xccdf_rule *rule, xmlNode *rule_node, xmlDoc *doc,
 void xccdf_value_to_dom(struct xccdf_value *value, xmlNode *value_node, xmlDoc *doc, xmlNode *parent);
 void xccdf_group_to_dom(struct xccdf_group *group, xmlNode *group_node, xmlDoc *doc, xmlNode *parent);
 void xccdf_profile_to_dom(struct xccdf_profile *profile, xmlNode *profile_node, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info *version_info);
+/// Callback receiving one rule result and the STIG rule id it should be reported under
+typedef void (*xccdf_stig_rule_result_cb)(struct xccdf_rule_result *rule_result, const char *stig_rule_id, void *user_data);
+
+/**
+ * Iterate over the rule results as DISA STIG Viewer expects them: reported under
+ * their STIG rule id, results of rules sharing a STIG id merged, rules without
+ * a STIG id skipped. Shared by the XML and JSON STIG exports.
+ */
+void xccdf_result_foreach_stig_rule_result(struct xccdf_result *result, struct xccdf_benchmark *benchmark,
+		xccdf_stig_rule_result_cb callback, void *user_data);
+
 void xccdf_result_to_dom(struct xccdf_result *result, xmlNode *result_node, xmlDoc *doc, xmlNode *parent, bool use_stig_rule_id);
 xmlNode *xccdf_target_identifier_to_dom(const struct xccdf_target_identifier *ti, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info* version_info);
 void xccdf_rule_result_to_dom(struct xccdf_rule_result *result, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info* version_info, struct xccdf_benchmark *benchmark, bool use_stig_rule_id, struct oscap_htable *nodes_by_rule_id);
