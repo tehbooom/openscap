@@ -665,10 +665,17 @@ $ oscap xccdf eval --profile xccdf_org.ssgproject.content_profile_ospp --results
 ----
 
 The first line is the `result` record. It holds the metadata of the scan, the
-scanned target and the scores. Each following line is one `rule_result` record,
-and its `result_id` is the `id` of the `result` record it belongs to, so every
-line makes sense on its own. The output is streamed to the file, so memory use
-does not depend on the number of rules.
+scanned target and the scores. Each following line is one `rule_result` record.
+The output is streamed to the file, so memory use does not depend on the number
+of rules.
+
+Every `rule_result` record repeats the fields that identify the scan it comes
+from: `result_id`, `profile`, `benchmark_id`, `start_time` and `targets`. A
+record can therefore be indexed on its own, without joining it to the `result`
+record, which is useful when the output of many hosts is collected in one place.
+Note that `result_id` alone does not identify a scan: it is made from the
+profile ID, so it is the same on every host scanned with that profile. Use
+`targets` and `start_time` to tell scans apart.
 
 The examples below are shortened and use illustrative values.
 
@@ -681,7 +688,7 @@ The `result` record:
 A `rule_result` record:
 
 ----
-{"type":"rule_result","result_id":"xccdf_org.open-scap_testresult_xccdf_org.ssgproject.content_profile_ospp","idref":"xccdf_org.ssgproject.content_rule_package_aide_installed","result":"fail","severity":"medium","weight":1,"time":"2026-12-15T09:31:12-05:00","idents":[{"system":"https://nvd.nist.gov/cce/index.cfm","id":"CCE-12345-6"}],"messages":[]}
+{"type":"rule_result","result_id":"xccdf_org.open-scap_testresult_xccdf_org.ssgproject.content_profile_ospp","profile":"xccdf_org.ssgproject.content_profile_ospp","benchmark_id":"xccdf_org.ssgproject.content_benchmark_RHEL-9","start_time":"2026-12-15T09:31:09-05:00","targets":["host.example.com"],"idref":"xccdf_org.ssgproject.content_rule_package_aide_installed","result":"fail","severity":"medium","weight":1,"time":"2026-12-15T09:31:12-05:00","idents":[{"system":"https://nvd.nist.gov/cce/index.cfm","id":"CCE-12345-6"}],"messages":[]}
 ----
 
 Notes about the format:
@@ -690,6 +697,9 @@ Notes about the format:
   an incompatible way, adding fields does not raise it.
 * The values of `result` are the XCCDF result names, for example `pass`,
   `fail`, `error`, `notapplicable` or `notchecked`. `severity` is lowercase.
+* `targets` is the host name reported by the scanner. It can be empty when the
+  system has no host name, in which case the other fields, for example the
+  addresses in the `result` record, are needed to identify the host.
 * `target_facts` is an array of `name` and `value` pairs and not an object,
   because a name such as `urn:xccdf:fact:ethernet:MAC` can occur several times.
 * Strings that are `null` in the results are `null` in the output. Invalid

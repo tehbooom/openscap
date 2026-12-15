@@ -33,6 +33,12 @@ rrs = recs[1:]
 assert d["type"] == "result" and d["format_version"] == 1
 assert all(r["type"] == "rule_result" for r in rrs)
 assert all(r["result_id"] == d["id"] for r in rrs)
+for r in rrs:
+    for k in ("profile", "benchmark_id", "start_time", "targets"):
+        assert k in r, k
+        assert r[k] == d[k], (k, r[k], d[k])
+    assert isinstance(r["targets"], list) and r["targets"] == d["targets"]
+    assert all(isinstance(t, str) for t in r["targets"])
 assert "rule_results" not in d
 rr = {r["idref"]: r for r in rrs}
 $2

@@ -310,13 +310,23 @@ static void _write_messages(struct json_scope *o, const struct xccdf_rule_result
 	_arr_end(&arr);
 }
 
-static void _write_rule_result(FILE *f, const char *result_id, struct xccdf_rule_result *rr)
+/*
+ * The scan-level fields identifying where a rule result comes from are repeated
+ * on every record, so a record can be ingested on its own, even when the output
+ * of many scans ends up in one index.
+ */
+static void _write_rule_result(FILE *f, struct xccdf_result *result, struct xccdf_rule_result *rr)
 {
+	struct xccdf_benchmark *benchmark = xccdf_result_get_benchmark(result);
 	struct json_scope o;
 
 	_obj_begin(&o, f);
 	_obj_string(&o, "type", "rule_result");
-	_obj_string(&o, "result_id", result_id);
+	_obj_string(&o, "result_id", xccdf_result_get_id(result));
+	_obj_string(&o, "profile", xccdf_result_get_profile(result));
+	_obj_string(&o, "benchmark_id", benchmark ? xccdf_benchmark_get_id(benchmark) : NULL);
+	_obj_string(&o, "start_time", xccdf_result_get_start_time(result));
+	_obj_string_list(&o, "targets", xccdf_result_get_targets(result));
 	_obj_string(&o, "idref", xccdf_rule_result_get_idref(rr));
 	_obj_string(&o, "result", xccdf_test_result_type_get_text(xccdf_rule_result_get_result(rr)));
 	_obj_string(&o, "severity", _level_text(xccdf_rule_result_get_severity(rr)));
@@ -355,10 +365,9 @@ int xccdf_result_export_json(struct xccdf_result *result, const char *filepath)
 
 	_write_result_record(f, result);
 
-	const char *result_id = xccdf_result_get_id(result);
 	struct xccdf_rule_result_iterator *rrs = xccdf_result_get_rule_results(result);
 	while (xccdf_rule_result_iterator_has_more(rrs))
-		_write_rule_result(f, result_id, xccdf_rule_result_iterator_next(rrs));
+		_write_rule_result(f, result, xccdf_rule_result_iterator_next(rrs));
 	xccdf_rule_result_iterator_free(rrs);
 
 	bool failed = ferror(f) != 0;

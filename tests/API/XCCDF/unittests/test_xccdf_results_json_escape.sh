@@ -25,6 +25,8 @@ done < $json
 
 # The raw file must contain the escaped forms
 grep -qF '"profile":"xccdf_json_prof\"q\\b"' $json
+# the escaped profile appears on both the result line and the rule line
+[ "$(grep -cF '"profile":"xccdf_json_prof\"q\\b"' $json)" = 2 ]
 grep -qF '"idref":"xccdf_json_rule_\"q\"\\back\ttab"' $json
 grep -qF '\"hi\" \\ back\nsecond line\ttab \rcr' $json
 # No raw tab/CR may leak into the output (LF is the record separator only).
@@ -41,6 +43,10 @@ r = json.loads(lines[1])
 assert d["type"] == "result" and r["type"] == "rule_result"
 assert d["profile"] == 'xccdf_json_prof"q\\b', d["profile"]
 assert r["result_id"] == d["id"]
+assert r["profile"] == d["profile"] == 'xccdf_json_prof"q\\b', r["profile"]
+assert r["benchmark_id"] == d["benchmark_id"]
+assert r["start_time"] == d["start_time"]
+assert isinstance(r["targets"], list) and r["targets"] == d["targets"]
 assert r["idref"] == 'xccdf_json_rule_"q"\\back\ttab', r["idref"]
 i = r["idents"][0]
 assert i["system"] == 'http://example.com/"sys"\\', i["system"]
