@@ -1518,6 +1518,7 @@ static int _check_export_paths_differ(const struct xccdf_session *session)
 		{ "--report", session->export.report_file },
 		{ "--stig-viewer", session->export.xccdf_stig_viewer_file },
 		{ "--results-json", session->export.results_json_file },
+		{ "--stig-viewer-json", session->export.stig_viewer_json_file },
 	};
 	const size_t count = sizeof(outputs) / sizeof(outputs[0]);
 	const size_t first_json = 4;	/* only pairs involving a JSON output are checked */
@@ -1600,12 +1601,6 @@ static int _build_xccdf_result_source(struct xccdf_session *session)
 					oscap_source_readable_origin(session->xccdf.result_source));
 				return 1;
 			}
-		}
-		if (session->export.results_json_file != NULL && session->export.stig_viewer_json_file != NULL &&
-				strcmp(session->export.results_json_file, session->export.stig_viewer_json_file) == 0) {
-			oscap_seterr(OSCAP_EFAMILY_OSCAP, "--results-json and --stig-viewer-json must not write to the same file: %s",
-					session->export.results_json_file);
-			return -1;
 		}
 		if (session->export.results_json_file != NULL) {
 			if (xccdf_result_export_json(cloned_result, session->export.results_json_file) != 0) {

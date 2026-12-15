@@ -1148,8 +1148,12 @@ struct oscap_source *xccdf_result_stig_viewer_export_source(struct xccdf_result 
 
 static void _xccdf_rule_result_to_dom_idref(struct xccdf_rule_result *result, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info* version_info, struct xccdf_benchmark *benchmark, const char *idref);
 
+/* The title of the reference is the STIG rule id, a reference without one cannot be reported */
 static bool _is_stig_viewer_reference(const struct oscap_reference *ref)
 {
+	const char *title = oscap_reference_get_title(ref);
+	if (title == NULL || title[strspn(title, " \t\r\n")] == '\0')
+		return false;
 	const char *href = oscap_reference_get_href(ref);
 	return href && (strcmp(href, DISA_STIG_VIEWER_HREF[0]) == 0 ||
 			strcmp(href, DISA_STIG_VIEWER_HREF[1]) == 0 ||
@@ -1440,7 +1444,7 @@ void xccdf_result_to_dom(struct xccdf_result *result, xmlNode *result_node, xmlD
 		struct xccdf_rule_result_iterator *rule_results = xccdf_result_get_rule_results(result);
 		while (xccdf_rule_result_iterator_has_more(rule_results)) {
 			struct xccdf_rule_result *rule_result = xccdf_rule_result_iterator_next(rule_results);
-			xccdf_rule_result_to_dom(rule_result, doc, result_node, version_info, associated_benchmark, false, NULL);
+			xccdf_rule_result_to_dom(rule_result, doc, result_node, version_info, associated_benchmark);
 		}
 		xccdf_rule_result_iterator_free(rule_results);
 	}
@@ -1600,39 +1604,9 @@ xmlNode *xccdf_target_identifier_to_dom(const struct xccdf_target_identifier *ti
 		return target_idref_node;
 	}
 }
-void xccdf_rule_result_to_dom(struct xccdf_rule_result *result, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info* version_info, struct xccdf_benchmark *benchmark, bool use_stig_rule_id, struct oscap_htable *nodes_by_rule_id)
+void xccdf_rule_result_to_dom(struct xccdf_rule_result *result, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info* version_info, struct xccdf_benchmark *benchmark)
 {
-	const char *idref = xccdf_rule_result_get_idref(result);
-	if (use_stig_rule_id) {
-		// Don't output rules with no stig ids
-		if (!idref || !benchmark)
-			return;
-
-		const struct xccdf_item *item = xccdf_benchmark_get_member(benchmark, XCCDF_RULE, idref);
-		if (!item)
-			return;
-
-		struct oscap_reference_iterator *references = xccdf_item_get_references(item);
-		while (oscap_reference_iterator_has_more(references)) {
-			struct oscap_reference *ref = oscap_reference_iterator_next(references);
-			const char *href = oscap_reference_get_href(ref);
-			if (href && (strcmp(href, DISA_STIG_VIEWER_HREF[0]) == 0 ||
-						strcmp(href, DISA_STIG_VIEWER_HREF[1]) == 0 ||
-						strcmp(href, DISA_STIG_VIEWER_HREF[2]) == 0)) {
-				const char *stig_rule_id = oscap_reference_get_title(ref);
-
-				xccdf_test_result_type_t expected_res = (xccdf_test_result_type_t)oscap_htable_get(nodes_by_rule_id, stig_rule_id);
-				xccdf_test_result_type_t test_res = xccdf_rule_result_get_result(result);
-				if (expected_res == test_res) {
-					oscap_htable_detach(nodes_by_rule_id, stig_rule_id);
-					_xccdf_rule_result_to_dom_idref(result, doc, parent, version_info, benchmark, stig_rule_id);
-				}
-			}
-		}
-		oscap_reference_iterator_free(references);
-	} else {
-		_xccdf_rule_result_to_dom_idref(result, doc, parent, version_info, benchmark, idref);
-	}
+	_xccdf_rule_result_to_dom_idref(result, doc, parent, version_info, benchmark, xccdf_rule_result_get_idref(result));
 }
 static void _xccdf_rule_result_to_dom_idref(struct xccdf_rule_result *result, xmlDoc *doc, xmlNode *parent, const struct xccdf_version_info* version_info, struct xccdf_benchmark *benchmark, const char *idref) {
 	xmlNs *ns_xccdf = lookup_xccdf_ns(doc, parent, version_info);

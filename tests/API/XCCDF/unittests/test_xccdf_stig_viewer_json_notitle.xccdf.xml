@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Benchmark xmlns="http://checklists.nist.gov/xccdf/1.2" id="xccdf_org.example_benchmark_stigjson_notitle" resolved="true">
+  <status>incomplete</status>
+  <version>1.0</version>
+  <Profile id="xccdf_org.example_profile_notitle">
+    <title>stig json no-title profile</title>
+    <select idref="xccdf_org.example_rule_ok" selected="true"/>
+    <select idref="xccdf_org.example_rule_notitle" selected="true"/>
+    <select idref="xccdf_org.example_rule_emptytitle" selected="true"/>
+    <select idref="xccdf_org.example_rule_wstitle" selected="true"/>
+  </Profile>
+  <Rule id="xccdf_org.example_rule_ok" selected="false" severity="high">
+    <title>Valid STIG id</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-7001</reference>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_notitle" selected="false" severity="low">
+    <title>STIG reference without a title</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/"/>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_emptytitle" selected="false" severity="low">
+    <title>STIG reference with an empty title</title>
+    <reference href="https://www.cyber.mil/stigs/srg-stig-tools/"></reference>
+    <reference href="http://iase.disa.mil/stigs/Pages/stig-viewing-guidance.aspx"></reference>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_wstitle" selected="false" severity="low">
+    <title>STIG reference with a whitespace-only title</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">   </reference>
+    <reference href="http://iase.disa.mil/stigs/Pages/stig-viewing-guidance.aspx">
+	</reference>
+  </Rule>
+</Benchmark>

@@ -128,3 +128,61 @@ check_json $sjson '
 assert d["stig_viewer_ids"] is True
 assert sorted(r["idref"] for r in rrs) == ["V-1001", "V-2000", "V-3001", "V-3002", "V-4001", "V-5001", "V-6001"]
 '
+
+# --- STIG references with a missing, empty or whitespace-only title are ignored (no crash)
+notitle=$srcdir/${name}_notitle.xccdf.xml
+$OSCAP xccdf eval --profile xccdf_org.example_profile_notitle --stig-viewer $sxml --stig-viewer-json $sjson $notitle > /dev/null
+check_json $sjson '
+assert [r["idref"] for r in rrs] == ["V-7001"], [r["idref"] for r in rrs]
+assert rrs[0]["xccdf_idref"] == "xccdf_org.example_rule_ok"
+'
+python3 - $sxml <<'PYEOF'
+import sys
+import xml.etree.ElementTree as ET
+ns = {"x": "http://checklists.nist.gov/xccdf/1.2"}
+t = ET.parse(sys.argv[1]).getroot()
+ids = [r.get("idref") for r in t.iter("{http://checklists.nist.gov/xccdf/1.2}rule-result")]
+assert ids == ["V-7001"], ids
+PYEOF
+# each export on its own as well
+$OSCAP xccdf eval --profile xccdf_org.example_profile_notitle --stig-viewer $tmpdir/only.xml $notitle > /dev/null
+$OSCAP xccdf eval --profile xccdf_org.example_profile_notitle --stig-viewer-json $tmpdir/only.json $notitle > /dev/null
+rm -f $sxml $sjson $tmpdir/only.xml $tmpdir/only.json
+
+# --- /dev/stdout
+$OSCAP xccdf eval --profile $profile --stig-viewer-json /dev/stdout $xccdf 2> /dev/null | grep '^{"type"' > $sjson
+check_json $sjson '
+assert d["stig_viewer_ids"] is True and len(rrs) == 7
+'
+rm -f $sjson
+
+# --- output path collisions involving --stig-viewer-json / --results-json
+expect_collision() {
+	local rc=0
+	local msg=$1; shift
+	$OSCAP xccdf eval --profile $profile "$@" $xccdf > /dev/null 2> $stderr || rc=$?
+	[ $rc -eq 1 ]
+	grep -q -- "$msg" $stderr
+}
+shared=$tmpdir/shared.out
+for other in --results --results-arf --report --stig-viewer --results-json; do
+	rm -f $shared
+	expect_collision "$other and --stig-viewer-json must not write to the same file" $other $shared --stig-viewer-json $shared
+	[ ! -e $shared ]
+	expect_collision "$other and --stig-viewer-json must not write to the same file" --stig-viewer-json $shared $other $shared
+	[ ! -e $shared ]
+done
+# the message names both options, whichever the order they were given in
+rm -f $shared
+expect_collision "must not write to the same file" --results-json $shared --stig-viewer-json $shared
+[ ! -e $shared ]
+# existing file untouched, hard link detected
+echo precious > $shared
+ln $shared $tmpdir/hard.out
+expect_collision "--results and --stig-viewer-json must not write to the same file" --results $shared --stig-viewer-json $tmpdir/hard.out
+expect_collision "must not write to the same file" --results-json $shared --stig-viewer-json $tmpdir/hard.out
+[ "$(cat $shared)" = precious ]
+rm -f $shared $tmpdir/hard.out
+# /dev/null may be shared
+$OSCAP xccdf eval --profile $profile --stig-viewer-json /dev/null --results-json /dev/null $xccdf > /dev/null 2> $stderr
+! grep -q "must not write to the same file" $stderr

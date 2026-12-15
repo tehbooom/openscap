@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Benchmark xmlns="http://checklists.nist.gov/xccdf/1.2" id="xccdf_org.example_benchmark_stigmerge" resolved="true">
+  <status>incomplete</status>
+  <version>1.0</version>
+  <Profile id="xccdf_org.example_profile_stigmerge">
+    <title>stig merge profile</title>
+    <select idref="xccdf_org.example_rule_M01_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M01_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M02_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M02_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M03_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M03_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M04_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M04_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M05_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M05_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M06_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M06_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M07_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M07_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M08_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M08_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M09_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M09_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M10_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M10_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M11_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M11_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M12_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M12_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M13_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M13_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M14_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M14_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M14_2" selected="true"/>
+    <select idref="xccdf_org.example_rule_M15_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M15_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M16_0" selected="true"/>
+    <select idref="xccdf_org.example_rule_M16_1" selected="true"/>
+    <select idref="xccdf_org.example_rule_M16_2" selected="true"/>
+  </Profile>
+  <Rule id="xccdf_org.example_rule_M01_0" selected="false" severity="medium">
+    <title>pass+fail #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M01</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_pass.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M01_1" selected="false" severity="medium">
+    <title>pass+fail #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M01</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_fail.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M02_0" selected="false" severity="medium">
+    <title>fail+pass #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M02</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_fail.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M02_1" selected="false" severity="medium">
+    <title>fail+pass #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M02</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_pass.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M03_0" selected="false" severity="medium">
+    <title>pass+pass #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M03</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_pass.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M03_1" selected="false" severity="medium">
+    <title>pass+pass #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M03</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_pass.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M04_0" selected="false" severity="medium">
+    <title>pass+notapplicable #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M04</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_pass.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M04_1" selected="false" severity="medium">
+    <title>pass+notapplicable #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M04</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_na.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M05_0" selected="false" severity="medium">
+    <title>error+fail #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M05</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_error.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M05_1" selected="false" severity="medium">
+    <title>error+fail #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M05</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_fail.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M06_0" selected="false" severity="medium">
+    <title>fail+error #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M06</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_fail.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M06_1" selected="false" severity="medium">
+    <title>fail+error #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M06</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_error.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M07_0" selected="false" severity="medium">
+    <title>error+unknown #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M07</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_error.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M07_1" selected="false" severity="medium">
+    <title>error+unknown #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M07</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_unknown.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M08_0" selected="false" severity="medium">
+    <title>unknown+error #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M08</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_unknown.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M08_1" selected="false" severity="medium">
+    <title>unknown+error #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M08</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_error.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M09_0" selected="false" severity="medium">
+    <title>fail+unknown #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M09</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_fail.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M09_1" selected="false" severity="medium">
+    <title>fail+unknown #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M09</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_unknown.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M10_0" selected="false" severity="medium">
+    <title>unknown+fail #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M10</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_unknown.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M10_1" selected="false" severity="medium">
+    <title>unknown+fail #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M10</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_fail.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M11_0" selected="false" severity="medium">
+    <title>unknown+notapplicable #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M11</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_unknown.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M11_1" selected="false" severity="medium">
+    <title>unknown+notapplicable #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M11</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_na.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M12_0" selected="false" severity="medium">
+    <title>notapplicable+informational #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M12</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_na.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M12_1" selected="false" severity="medium">
+    <title>notapplicable+informational #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M12</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_info.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M13_0" selected="false" severity="medium">
+    <title>informational+notapplicable #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M13</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_info.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M13_1" selected="false" severity="medium">
+    <title>informational+notapplicable #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M13</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_na.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M14_0" selected="false" severity="medium">
+    <title>pass+fail+pass #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M14</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_pass.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M14_1" selected="false" severity="medium">
+    <title>pass+fail+pass #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M14</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_fail.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M14_2" selected="false" severity="medium">
+    <title>pass+fail+pass #2</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M14</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_pass.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M15_0" selected="false" severity="medium">
+    <title>pass+notchecked #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M15</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_pass.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M15_1" selected="false" severity="medium">
+    <title>pass+notchecked #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M15</reference>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M16_0" selected="false" severity="medium">
+    <title>error+pass+fail #0</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M16</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_error.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M16_1" selected="false" severity="medium">
+    <title>error+pass+fail #1</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M16</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_pass.sh"/>
+    </check>
+  </Rule>
+  <Rule id="xccdf_org.example_rule_M16_2" selected="false" severity="medium">
+    <title>error+pass+fail #2</title>
+    <reference href="https://public.cyber.mil/stigs/srg-stig-tools/">V-M16</reference>
+    <check system="http://open-scap.org/page/SCE">
+      <check-content-ref href="stig_merge_fail.sh"/>
+    </check>
+  </Rule>
+</Benchmark>
