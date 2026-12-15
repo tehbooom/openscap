@@ -653,6 +653,54 @@ data stream (also called ARF - Asset Reporting Format) XML instead.
 $ oscap xccdf eval --benchmark-id benchmark_id --results-arf arf-results.xml scap-ds.xml
 ----
 
+=== Generating results as NDJSON
+
+To consume scan results with tools that do not read XCCDF or ARF, for example
+to ingest them into a data store, use the `--results-json` option. It writes
+the XCCDF results as https://github.com/ndjson/ndjson-spec[NDJSON]
+(newline-delimited JSON): every line is a complete, compact JSON object.
+
+----
+$ oscap xccdf eval --profile xccdf_org.ssgproject.content_profile_ospp --results-json results.ndjson /usr/share/xml/scap/ssg/content/ssg-rhel9-ds.xml
+----
+
+The first line is the `result` record. It holds the metadata of the scan, the
+scanned target and the scores. Each following line is one `rule_result` record,
+and its `result_id` is the `id` of the `result` record it belongs to, so every
+line makes sense on its own. The output is streamed to the file, so memory use
+does not depend on the number of rules.
+
+The examples below are shortened and use illustrative values.
+
+The `result` record:
+
+----
+{"type":"result","format_version":1,"id":"xccdf_org.open-scap_testresult_xccdf_org.ssgproject.content_profile_ospp","benchmark_id":"xccdf_org.ssgproject.content_benchmark_RHEL-9","benchmark_href":"#scap_org.open-scap_comp_ssg-rhel9-xccdf.xml","profile":"xccdf_org.ssgproject.content_profile_ospp","start_time":"2026-12-15T09:31:09-05:00","end_time":"2026-12-15T09:31:19-05:00","test_system":"cpe:/a:redhat:openscap:1.4.7","targets":["host.example.com"],"target_addresses":["192.0.2.10"],"target_facts":[{"name":"urn:xccdf:fact:scanner:name","value":"OpenSCAP"}],"scores":[{"system":"urn:xccdf:scoring:default","score":87.5,"maximum":100}]}
+----
+
+A `rule_result` record:
+
+----
+{"type":"rule_result","result_id":"xccdf_org.open-scap_testresult_xccdf_org.ssgproject.content_profile_ospp","idref":"xccdf_org.ssgproject.content_rule_package_aide_installed","result":"fail","severity":"medium","weight":1,"time":"2026-12-15T09:31:12-05:00","idents":[{"system":"https://nvd.nist.gov/cce/index.cfm","id":"CCE-12345-6"}],"messages":[]}
+----
+
+Notes about the format:
+
+* `format_version` is `1`. It is raised when fields are changed or removed in
+  an incompatible way, adding fields does not raise it.
+* The values of `result` are the XCCDF result names, for example `pass`,
+  `fail`, `error`, `notapplicable` or `notchecked`. `severity` is lowercase.
+* `target_facts` is an array of `name` and `value` pairs and not an object,
+  because a name such as `urn:xccdf:fact:ethernet:MAC` can occur several times.
+* Strings that are `null` in the results are `null` in the output. Invalid
+  UTF-8 is replaced by U+FFFD, and numbers that are not finite are `null`.
+* The output file is not written through a symbolic link.
+
+The `--results-json` option can be combined with `--results`, `--results-arf`
+and `--report`. The result records contain the rule results only, to get rule
+titles, descriptions and remediations use the benchmark itself or the HTML
+report.
+
 === Generating results compatible with STIG Viewer
 
 DISA STIG Viewer is a graphical user interface (GUI) application that enables

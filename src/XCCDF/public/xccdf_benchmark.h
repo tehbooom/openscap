@@ -751,6 +751,15 @@ OSCAP_API struct oscap_source *xccdf_result_export_source(struct xccdf_result *r
 OSCAP_API struct oscap_source *xccdf_result_stig_viewer_export_source(struct xccdf_result *result, const char *filepath);
 
 /**
+ * Export TestResult as a JSON document into a file
+ * @memberof xccdf_result
+ * @param result TestResult to export
+ * @param filepath path of the file to write
+ * @returns 0 on success, -1 on error
+ */
+OSCAP_API int xccdf_result_export_json(struct xccdf_result *result, const char *filepath);
+
+/**
  * Resolve an benchmark.
  * @returns whether the resolving process has been successful
  * @retval true on success

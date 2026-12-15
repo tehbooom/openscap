@@ -154,6 +154,11 @@ Write XCCDF results into FILE.
 Writes results to a given FILE in Asset Reporting Format. It is recommended to use this option instead of --results when dealing with data streams.
 .RE
 .TP
+\fB\-\-results-json FILE\fR
+.RS
+Write XCCDF Results as NDJSON (newline-delimited JSON) into FILE. The first line is the result record, each following line is one rule result.
+.RE
+.TP
 \fB\-\-stig-viewer FILE\fR
 .RS
 Writes XCCDF results into FILE. The rule result IDs in FILE are modified according to STIG references in evaluated content. The FILE can be simply imported into DISA STIG Viewer. See \fIhttps://public.cyber.mil/stigs/srg-stig-tools/\fR for information about DISA STIG Viewer.
@@ -279,6 +284,11 @@ Write XCCDF results into FILE.
 \fB\-\-results-arf FILE\fR
 .RS
 Writes results to a given FILE in Asset Reporting Format. It is recommended to use this option instead of --results when dealing with data streams.
+.RE
+.TP
+\fB\-\-results-json FILE\fR
+.RS
+Write XCCDF Results as NDJSON (newline-delimited JSON) into FILE. The first line is the result record, each following line is one rule result.
 .RE
 .TP
 \fB\-\-stig-viewer FILE\fR

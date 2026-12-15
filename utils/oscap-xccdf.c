@@ -172,6 +172,7 @@ static struct oscap_module XCCDF_EVAL = {
 		"   --export-variables            - Export OVAL external variables provided by XCCDF.\n"
 		"   --results <file>              - Write XCCDF Results into file.\n"
 		"   --results-arf <file>          - Write ARF (result data stream) into file.\n"
+		"   --results-json <file>         - Write XCCDF Results as NDJSON (one JSON object per line) into file.\n"
 		"   --stig-viewer <file>          - Writes XCCDF results into FILE in a format readable by DISA STIG Viewer\n"
 		"   --thin-results                - Thin Results provides only minimal amount of information in OVAL/ARF results.\n"
 		"                                   The option --without-syschar is automatically enabled when you use Thin Results.\n"
@@ -219,6 +220,7 @@ static struct oscap_module XCCDF_REMEDIATE = {
 		"   --local-files <dir>           - Use locally downloaded copies of remote resources stored in the given directory.\n"
 		"   --results <file>              - Write XCCDF Results into file.\n"
 		"   --results-arf <file>          - Write ARF (result data stream) into file.\n"
+		"   --results-json <file>         - Write XCCDF Results as NDJSON (one JSON object per line) into file.\n"
 		"   --stig-viewer <file>          - Writes XCCDF results into FILE in a format readable by DISA STIG Viewer\n"
 		"   --report <file>               - Write HTML report into file.\n"
 		"   --oval-results                - Save OVAL results.\n"
@@ -823,6 +825,7 @@ int app_evaluate_xccdf(const struct oscap_action *action)
 
 	xccdf_session_set_xccdf_export(session, action->f_results);
 	xccdf_session_set_xccdf_stig_viewer_export(session, action->f_results_stig);
+	xccdf_session_set_results_json_export(session, action->f_results_json);
 	xccdf_session_set_report_export(session, action->f_report);
 	if (xccdf_session_export_all(session) != 0)
 		goto cleanup;
@@ -940,6 +943,7 @@ int app_xccdf_remediate(const struct oscap_action *action)
 	xccdf_session_set_arf_export(session, action->f_results_arf);
 	xccdf_session_set_xccdf_export(session, action->f_results);
 	xccdf_session_set_xccdf_stig_viewer_export(session, action->f_results_stig);
+	xccdf_session_set_results_json_export(session, action->f_results_json);
 	xccdf_session_set_report_export(session, action->f_report);
 
 	if (xccdf_session_export_oval(session) != 0)
@@ -1311,6 +1315,7 @@ enum oval_opt {
     XCCDF_OPT_RESULT_FILE = 1,
     XCCDF_OPT_RESULT_FILE_STIG,
     XCCDF_OPT_RESULT_FILE_ARF,
+    XCCDF_OPT_RESULT_FILE_JSON,
     XCCDF_OPT_DATASTREAM_ID,
     XCCDF_OPT_XCCDF_ID,
     XCCDF_OPT_BENCHMARK_ID,
@@ -1346,6 +1351,7 @@ bool getopt_xccdf(int argc, char **argv, struct oscap_action *action)
 		{"output",		required_argument, NULL, XCCDF_OPT_OUTPUT},
 		{"results", 		required_argument, NULL, XCCDF_OPT_RESULT_FILE},
 		{"results-arf",		required_argument, NULL, XCCDF_OPT_RESULT_FILE_ARF},
+{"results-json",	required_argument, NULL, XCCDF_OPT_RESULT_FILE_JSON},
 		{"stig-viewer", 	required_argument, NULL, XCCDF_OPT_RESULT_FILE_STIG},
 		{"datastream-id",		required_argument, NULL, XCCDF_OPT_DATASTREAM_ID},
 		{"xccdf-id",		required_argument, NULL, XCCDF_OPT_XCCDF_ID},
@@ -1394,6 +1400,7 @@ bool getopt_xccdf(int argc, char **argv, struct oscap_action *action)
 		case XCCDF_OPT_OUTPUT:
 		case XCCDF_OPT_RESULT_FILE:	action->f_results = optarg;	break;
 		case XCCDF_OPT_RESULT_FILE_STIG: action->f_results_stig = optarg;	break;
+	case XCCDF_OPT_RESULT_FILE_JSON: action->f_results_json = optarg;	break;
 		case XCCDF_OPT_RESULT_FILE_ARF:	action->f_results_arf = optarg;	break;
 		case XCCDF_OPT_DATASTREAM_ID:	action->f_datastream_id = optarg;	break;
 		case XCCDF_OPT_XCCDF_ID:	action->f_xccdf_id = optarg; break;

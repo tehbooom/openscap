@@ -371,6 +371,15 @@ OSCAP_API bool xccdf_session_set_xccdf_stig_viewer_export(struct xccdf_session *
 OSCAP_API bool xccdf_session_set_arf_export(struct xccdf_session *session, const char *arf_file);
 
 /**
+ * Set path of the JSON file the XCCDF TestResult will be exported to.
+ * @memberof xccdf_session
+ * @param session XCCDF Session
+ * @param results_json_file Path of the JSON file, NULL to disable the export
+ * @returns true on success
+ */
+OSCAP_API bool xccdf_session_set_results_json_export(struct xccdf_session *session, const char *results_json_file);
+
+/**
  * Set where to export HTML Report file. NULL value means to not export at all.
  * @memberof xccdf_session
  * @param session XCCDF Session
