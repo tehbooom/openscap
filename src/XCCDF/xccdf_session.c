@@ -1601,6 +1601,12 @@ static int _build_xccdf_result_source(struct xccdf_session *session)
 				return 1;
 			}
 		}
+		if (session->export.results_json_file != NULL && session->export.stig_viewer_json_file != NULL &&
+				strcmp(session->export.results_json_file, session->export.stig_viewer_json_file) == 0) {
+			oscap_seterr(OSCAP_EFAMILY_OSCAP, "--results-json and --stig-viewer-json must not write to the same file: %s",
+					session->export.results_json_file);
+			return -1;
+		}
 		if (session->export.results_json_file != NULL) {
 			if (xccdf_result_export_json(cloned_result, session->export.results_json_file) != 0) {
 				return -1;
