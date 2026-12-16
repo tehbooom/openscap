@@ -666,16 +666,6 @@ $ oscap xccdf eval --profile xccdf_org.ssgproject.content_profile_ospp --results
 
 The first line is the `result` record. It holds the metadata of the scan, the
 scanned target and the scores. Each following line is one `rule_result` record.
-The output is streamed to the file, so memory use does not depend on the number
-of rules.
-
-Every `rule_result` record repeats the fields that identify the scan it comes
-from: `result_id`, `profile`, `benchmark_id`, `start_time` and `targets`. A
-record can therefore be indexed on its own, without joining it to the `result`
-record, which is useful when the output of many hosts is collected in one place.
-Note that `result_id` alone does not identify a scan: it is made from the
-profile ID, so it is the same on every host scanned with that profile. Use
-`targets` and `start_time` to tell scans apart.
 
 The examples below are shortened and use illustrative values.
 
