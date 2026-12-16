@@ -93,6 +93,12 @@ $OSCAP xccdf eval --profile $profile --results-json /dev/stdout $xccdf 2> /dev/n
 check_json $json --rules 4
 rm -f $json
 
+# --- "-" is the standard output, like for the XML exports
+$OSCAP xccdf eval --profile $profile --results-json - $xccdf 2> /dev/null | grep '^{"type"' > $json
+check_json $json --rules 4
+[ ! -e ./- ]
+rm -f $json
+
 # --- symlinked output path: the target receives the NDJSON
 echo "old" > $tmpdir/target.json
 ln -s $tmpdir/target.json $tmpdir/link.json
@@ -149,7 +155,7 @@ rm -f $tmpdir/x.out
 rc=0
 $OSCAP xccdf eval --profile $profile --results-json $tmpdir/no/such/dir/out.json $xccdf > /dev/null 2> $stderr || rc=$?
 [ $rc -ne 0 ]
-grep -q "Could not open '.*out.json' for writing" $stderr
+grep -q "Could not open output file '.*out.json'" $stderr
 [ ! -e $tmpdir/no ]
 
 # --- --results-json without an argument is an error

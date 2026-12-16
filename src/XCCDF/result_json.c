@@ -34,8 +34,14 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifdef OS_WINDOWS
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 #include "common/list.h"
+#include "common/util.h"
 #include "common/_error.h"
 #include "public/xccdf_benchmark.h"
 
@@ -335,11 +341,20 @@ static void _write_rule_result(FILE *f, struct xccdf_result *result, struct xccd
 	fputc('\n', f);
 }
 
+/* Like the XML exports, "-" is the standard output */
 static FILE *_open_output(const char *filepath)
 {
-	FILE *f = fopen(filepath, "w");
-	if (f == NULL)
+	if (strcmp(filepath, "-") == 0)
+		return stdout;
+
+	int fd = oscap_open_writable(filepath);	/* sets the error on failure */
+	if (fd == -1)
+		return NULL;
+	FILE *f = fdopen(fd, "w");
+	if (f == NULL) {
 		oscap_seterr(OSCAP_EFAMILY_GLIBC, "Could not open '%s' for writing: %s", filepath, strerror(errno));
+		close(fd);
+	}
 	return f;
 }
 
@@ -369,8 +384,12 @@ int xccdf_result_export_json(struct xccdf_result *result, const char *filepath)
 	xccdf_rule_result_iterator_free(rrs);
 
 	bool failed = ferror(f) != 0;
-	if (fclose(f) != 0)
+	if (f == stdout) {
+		if (fflush(f) != 0)
+			failed = true;
+	} else if (fclose(f) != 0) {
 		failed = true;
+	}
 	if (failed) {
 		oscap_seterr(OSCAP_EFAMILY_GLIBC, "Could not write '%s': %s", filepath, strerror(errno));
 		if (regular)

@@ -1400,7 +1400,7 @@ bool getopt_xccdf(int argc, char **argv, struct oscap_action *action)
 		case XCCDF_OPT_OUTPUT:
 		case XCCDF_OPT_RESULT_FILE:	action->f_results = optarg;	break;
 		case XCCDF_OPT_RESULT_FILE_STIG: action->f_results_stig = optarg;	break;
-	case XCCDF_OPT_RESULT_FILE_JSON: action->f_results_json = optarg;	break;
+		case XCCDF_OPT_RESULT_FILE_JSON: action->f_results_json = optarg;	break;
 		case XCCDF_OPT_RESULT_FILE_ARF:	action->f_results_arf = optarg;	break;
 		case XCCDF_OPT_DATASTREAM_ID:	action->f_datastream_id = optarg;	break;
 		case XCCDF_OPT_XCCDF_ID:	action->f_xccdf_id = optarg; break;
