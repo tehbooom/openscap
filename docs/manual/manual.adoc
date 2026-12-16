@@ -41,7 +41,7 @@ toc::[]
 This documentation provides information about OpenSCAP and its most common
 operations. With OpenSCAP, you can check security configuration settings of a
 system, and examine the system for signs of a compromise by using rules based on
-standards and specifications. 
+standards and specifications.
 
 OpenSCAP uses {scap}[SCAP] which is a line of specifications maintained by the
 {nist}[NIST]. SCAP was created to provide a standardized approach for
@@ -83,7 +83,7 @@ instead.
 == Installing OpenSCAP
 
 You can either build OpenSCAP from {oscap_git}[source code] or you can use an
-existing build for your Linux distribution. 
+existing build for your Linux distribution.
 
 For instructions about building from source code, please refer to
 {devel_manual}[OpenSCAP Developer Manual].
@@ -272,7 +272,7 @@ OpenSCAP can display the evaluation start and end dates when given ARF file.
 In this example, we will display information about the ARF file `arf.xml`.
 
 ----
-$ oscap info arf.xml 
+$ oscap info arf.xml
 Document type: Result Data Stream
 Imported: 2021-02-11T11:04:51
 
@@ -380,7 +380,7 @@ $ oscap xccdf eval --benchmark-id BENCHMARK_ID --results-arf ARF_XML SOURCE_DATA
 Where:
 
 * `SOURCE_DATA_STREAM_FILE` is a file representing the SCAP source data stream
-* `BENCHMARK_ID` is the value of the "id" attribute of `<xccdf:Benchmark>` 
+* `BENCHMARK_ID` is the value of the "id" attribute of `<xccdf:Benchmark>`
 containing component
 * `ARF_FILE` is a file containing the scan results in a form of an SCAP
 result data stream
@@ -844,7 +844,7 @@ applying the remediation, the evaluation still does not pass.
 
 === Remediation after scanning
 
-This feature allows you to postpone fix execution. 
+This feature allows you to postpone fix execution.
 
 In first step, the system is only evaluated, and the results are stored in the
 `<xccdf:TestResult>` element in an XCCDF results file.
@@ -887,7 +887,7 @@ $ oscap info results.xml
 . Generate the fix based on the scan results.
 +
 ----
-# oscap xccdf generate fix --fix-type bash --output my-remediation-script.sh --result-id xccdf_org.open-scap_testresult_xccdf_org.ssgproject.content_profile_ospp results.xml 
+# oscap xccdf generate fix --fix-type bash --output my-remediation-script.sh --result-id xccdf_org.open-scap_testresult_xccdf_org.ssgproject.content_profile_ospp results.xml
 ----
 
 
@@ -918,9 +918,9 @@ Where:
 added multiple times if needed.
 * `--unselect RULE_ID` adds a rule with `RULE_ID`. This argument can be
 added multiple times if needed.
-* `--var-value VAR=VALUE` specifies modification of the XCCDF value in the 
+* `--var-value VAR=VALUE` specifies modification of the XCCDF value in the
 form `<varname>=<value>`
-* `TAILORING_FILE` is a path to the file that will be created 
+* `TAILORING_FILE` is a path to the file that will be created
 * `NEW_PROFILE_ID` is the ID of the customized profile
 * `DS_FILENAME` is the path to SCAP source data stream that is tailored
 * `BASE_PROFILE_ID` is the original profile that we want to customize
@@ -1507,7 +1507,7 @@ defined in an external file. Such a file is called an OVAL Variable File
 and can be recognized by using the following command: `oscap info
 file.xml`. The OVAL Variables file can be passed to the evaluation by
  `--variables` argument such as:
- 
+
 ----
 $ oscap oval eval \
 --variables oval_variables.xml \
@@ -1938,7 +1938,7 @@ registry.access.redhat.com/ubi8  latest  3269c37eae33  2 months ago  208 MB
 . Evaluate the SCAP content, for example:
 +
 ----
-# oscap-podman 3269c37eae33 xccdf eval --report report.html --profile ospp /usr/share/xml/scap/ssg/content/ssg-rhel8-ds.xml 
+# oscap-podman 3269c37eae33 xccdf eval --report report.html --profile ospp /usr/share/xml/scap/ssg/content/ssg-rhel8-ds.xml
 ----
 
 Note that the `oscap-podman` command requires root privileges.
