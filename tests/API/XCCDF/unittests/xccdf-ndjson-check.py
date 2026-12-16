@@ -19,6 +19,10 @@ Options add further expectations (see --help), for example:
       --expect xccdf_rule_1 severity '"high"' \\
       --expect xccdf_rule_1 idents.0.id '"CVE-2020-0001"'
 
+For files written by --stig-viewer-json use --stig-viewer-ids, --stig-ids,
+--absent-ids and --compare-stig-xml (the XML written by --stig-viewer in the
+same run must contain exactly the same (idref, result) pairs, once each).
+
 Values given to --expect are JSON documents; use JSON escapes (\\uXXXX) to
 keep the command line ASCII-only. A PATH is a dotted path into the record
 where numeric components index into lists.
@@ -138,6 +142,17 @@ def results_by_idref_from_xml(path):
     return result.get("id"), pairs
 
 
+def stig_pairs_from_xml(path):
+    """Returns the (idref, result) pairs of a --stig-viewer XML file."""
+    root = ElementTree.parse(path).getroot()
+    result = root if root.tag == XCCDF_NS + "TestResult" else root.find(XCCDF_NS + "TestResult")
+    require(result is not None, "no TestResult in %s" % path)
+    pairs = []
+    for rr in result.iter(XCCDF_NS + "rule-result"):
+        pairs.append((rr.get("idref"), rr.find(XCCDF_NS + "result").text))
+    return pairs
+
+
 def make_parser():
     p = argparse.ArgumentParser(description="Check XCCDF results NDJSON")
     p.add_argument("file")
@@ -163,6 +178,28 @@ def make_parser():
     p.add_argument("--contains", nargs=3, action="append", default=[],
                    metavar=("IDREF", "PATH", "TEXT"),
                    help="string value at PATH contains TEXT")
+    p.add_argument("--stig-viewer-ids", action="store_true",
+                   help="result record has stig_viewer_ids true and every rule_result "
+                        "has an xccdf_idref")
+    p.add_argument("--no-stig-viewer-ids", action="store_true",
+                   help="stig_viewer_ids must be absent or false")
+    p.add_argument("--stig-ids", metavar="ID,ID,...",
+                   help="the set of idrefs; each must appear exactly once")
+    p.add_argument("--absent-ids", metavar="ID,ID,...",
+                   help="none of these may appear as idref or xccdf_idref")
+    p.add_argument("--no-idref-prefix", metavar="PREFIX",
+                   help="no idref may start with PREFIX")
+    p.add_argument("--xccdf-idref-in", nargs=2, action="append", default=[],
+                   metavar=("IDREF", "ID,ID,..."),
+                   help="xccdf_idref of rule IDREF is one of the listed ids")
+    p.add_argument("--xccdf-idref-count", nargs=2, action="append", default=[],
+                   metavar=("XCCDF_IDREF", "N"),
+                   help="exactly N lines have this xccdf_idref")
+    p.add_argument("--all-results-in", metavar="RESULT,RESULT,...",
+                   help="every rule_result has one of these results")
+    p.add_argument("--compare-stig-xml", metavar="FILE",
+                   help="--stig-viewer XML with the same (idref, result) pairs, "
+                        "once each and at least one")
     p.add_argument("--compare-xml", metavar="FILE",
                    help="XCCDF results XML whose rule results and TestResult id "
                         "must agree with the NDJSON")
@@ -213,6 +250,41 @@ def run(args):
         got = nd.lookup(idref, path)
         require(isinstance(got, str) and text in got,
                 "rule %r %s is %r, does not contain %r" % (idref, path, got, text))
+    if args.stig_viewer_ids:
+        require(d.get("stig_viewer_ids") is True, "stig_viewer_ids is not true")
+        for r in nd.rules:
+            require(r.get("xccdf_idref"), "rule %r lacks xccdf_idref" % (r["idref"],))
+    if args.no_stig_viewer_ids:
+        require(not d.get("stig_viewer_ids", False), "stig_viewer_ids is set")
+    if args.stig_ids is not None:
+        ids = [r["idref"] for r in nd.rules]
+        require(len(ids) == len(set(ids)), "an idref appears more than once: %r" % (ids,))
+        require(sorted(ids) == sorted(args.stig_ids.split(",")), "idrefs are %r" % (sorted(ids),))
+    if args.absent_ids:
+        bad = set(args.absent_ids.split(",")) & set(
+            [r["idref"] for r in nd.rules] + [r.get("xccdf_idref") for r in nd.rules])
+        require(not bad, "ids that must be absent are present: %r" % (sorted(bad),))
+    if args.no_idref_prefix is not None:
+        for r in nd.rules:
+            require(not r["idref"].startswith(args.no_idref_prefix),
+                    "idref %r starts with %r" % (r["idref"], args.no_idref_prefix))
+    for idref, allowed in args.xccdf_idref_in:
+        got = nd.rule(idref).get("xccdf_idref")
+        require(got in allowed.split(","), "rule %r xccdf_idref %r not in %s" % (idref, got, allowed))
+    for xid, count in args.xccdf_idref_count:
+        got = len([r for r in nd.rules if r.get("xccdf_idref") == xid])
+        require(got == int(count), "%r appears on %d lines, expected %s" % (xid, got, count))
+    if args.all_results_in is not None:
+        allowed = args.all_results_in.split(",")
+        for r in nd.rules:
+            require(r["result"] in allowed, "rule %r result %r not in %r" % (r["idref"], r["result"], allowed))
+    if args.compare_stig_xml:
+        xml_pairs = stig_pairs_from_xml(args.compare_stig_xml)
+        require(xml_pairs, "no rule-results in the STIG viewer XML")
+        require(len(set(p[0] for p in xml_pairs)) == len(xml_pairs), "duplicate STIG id in XML")
+        json_pairs = [(r["idref"], r["result"]) for r in nd.rules]
+        require(sorted(xml_pairs) == sorted(json_pairs),
+                "XML %r != JSON %r" % (sorted(xml_pairs), sorted(json_pairs)))
     if args.compare_xml:
         xml_id, xml_pairs = results_by_idref_from_xml(args.compare_xml)
         require(xml_id == d["id"], "TestResult id %r != %r" % (xml_id, d["id"]))
