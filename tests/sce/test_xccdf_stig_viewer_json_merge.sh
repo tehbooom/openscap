@@ -74,7 +74,7 @@ add_merged V-M14 fail			# three-way merge
 add_merged V-M15 notchecked		# PASS loses to notchecked
 add_merged V-M16 error			# three-way merge
 
-check="$PREFERRED_PYTHON $srcdir/xccdf-ndjson-check.py"
+check="$PREFERRED_PYTHON $srcdir/../API/XCCDF/unittests/xccdf-ndjson-check.py"
 $check $tmpdir/results.json --no-stig-viewer-ids --rules 34 "${raw_args[@]}"
 $check $tmpdir/stig.json --stig-viewer-ids --rules 16 \
 	--stig-ids V-M01,V-M02,V-M03,V-M04,V-M05,V-M06,V-M07,V-M08,V-M09,V-M10,V-M11,V-M12,V-M13,V-M14,V-M15,V-M16 \
